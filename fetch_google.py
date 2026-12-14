@@ -32,6 +32,13 @@ QUERIES = {
         '"retail sales" OR "consumer sentiment" OR "consumer confidence" US',
         '"PMI" OR "ISM" OR "durable goods" OR "housing starts" OR "home sales" US',
     ],
+    "geopolitics": [
+        '"Iran" OR "Israel" OR "Gaza" OR "Lebanon" OR "Hezbollah" OR "Houthis"',
+        '"Russia" OR "Ukraine" OR "NATO" OR "Kremlin"',
+        '"China" OR "Taiwan" OR "North Korea" OR "Beijing"',
+        '"sanctions" OR "ceasefire" OR "airstrikes" OR "missile" OR "blockade"',
+        '"prime minister" OR "foreign minister" OR "summit" OR "trade talks"',
+    ],
     "tech_and_ai": [
         '"OpenAI" OR "Anthropic" OR "xAI" OR "DeepMind" OR "Meta AI"',
         '"Nvidia" OR "TSMC" OR "AMD" OR "Broadcom" OR "ASML" OR "AI chips"',

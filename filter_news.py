@@ -242,7 +242,7 @@ def pick(pool):
 
 
 picked = []
-for category in categories.SOURCE:
+for category in categories.SOURCES:
     pool = [a for a in kept if a["topic"] == category]
     chosen = pick(pool)
     picked += chosen

@@ -1,12 +1,12 @@
 import re
 from urllib.parse import urlparse
 
-SOURCE = {
-    "monetary_policy": "google",
-    "us_fiscal_policy": "google",
-    "us_macro_data": "google",
-    "geopolitics": "gdelt",
-    "tech_and_ai": "google",
+SOURCES = {
+    "monetary_policy": {"google"},
+    "us_fiscal_policy": {"google"},
+    "us_macro_data": {"google"},
+    "geopolitics": {"google", "gdelt"},
+    "tech_and_ai": {"google"},
 }
 
 CORE = {
@@ -48,8 +48,10 @@ CORE = {
         r"diplomat", r"\bnato\b", r"united nations", r"\bun\b", r"nuclear", r"embargo",
         r"\bcoup\b", r"border", r"strait", r"blockade", r"\btalks\b", r"treaty",
         r"president", r"prime minister", r"foreign minister", r"government",
-        r"\bchina\b", r"\brussia\b", r"\bukraine\b", r"\biran\b", r"\bisrael\b",
-        r"\bgaza\b", r"\btaiwan\b", r"north korea", r"middle east", r"opec", r"oil",
+        r"\bchin(?:a|ese)\b", r"\brussia(?:ns?)?\b", r"\bukrain(?:e|ians?)\b",
+        r"\biran(?:ians?)?\b", r"\bisrael(?:is?)?\b", r"\bgaza\b", r"\btaiwan(?:ese)?\b",
+        r"north korea", r"middle east", r"opec", r"oil", r"\blebanon\b", r"hezbollah",
+        r"\bhouthis?\b", r"\bkremlin\b", r"\bbeijing\b", r"air ?strikes?",
     ],
     "tech_and_ai": [
         r"\bai\b", r"artificial intelligence", r"\bchips?\b", r"chipmakers?",
@@ -113,7 +115,7 @@ def _text(article):
 
 
 def categories_of(feed):
-    return [category for category, source in SOURCE.items() if source == feed]
+    return [category for category, feeds in SOURCES.items() if feed in feeds]
 
 
 def on_topic(article, category):
@@ -123,7 +125,7 @@ def on_topic(article, category):
 
 
 def fits(article, category):
-    if SOURCE.get(category) != article.get("feed"):
+    if article.get("feed") not in SOURCES.get(category, ()):
         return False
     if category not in GUARDED:
         return True

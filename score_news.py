@@ -459,7 +459,7 @@ guarded = 0
 for article in scored:
     category = article.get("category") or "none"
     if category != "none" and not article.get("merged_into") and not categories.fits(article, category):
-        if categories.SOURCE.get(category) != article.get("feed"):
+        if article.get("feed") not in categories.SOURCES.get(category, ()):
             set_aside(article, f"Filed under {category}, which takes its stories from another source.")
         else:
             set_aside(article, f"Filed under {category} without ever mentioning it.")
