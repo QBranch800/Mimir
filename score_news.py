@@ -39,6 +39,7 @@ VERIFY_WAIT = 20
 MIN_SCORE = 4
 SUMMARY_CHARS = 300
 GOOGLE_LOOKUPS_AT_ONCE = 3
+ALTERNATES_TO_TRY = 3
 
 SYSTEM_PROMPT = """You rate news articles for a daily briefing that covers exactly five categories.
 Score an article's significance only in relation to these:
@@ -316,6 +317,16 @@ if os.path.exists(paths.data("scored.json")):
     except (ValueError, KeyError, TypeError):
         print("scored.json could not be read, so everything will be scored afresh.")
 
+
+def add_alternates(article, versions):
+    alternates = article.setdefault("alternates", [])
+    known = {article["url"], article.get("article_url")} | {v["url"] for v in alternates}
+    for version in versions:
+        if version["url"] not in known:
+            known.add(version["url"])
+            alternates.append(version)
+
+
 current = {a["url"]: a for a in articles}
 scored = [a for url, a in previous.items() if url in current]
 for article in scored:
@@ -323,6 +334,7 @@ for article in scored:
     article["topic"] = current[article["url"]]["topic"]
     if current[article["url"]]["summary"]:
         article["summary"] = current[article["url"]]["summary"]
+    add_alternates(article, current[article["url"]].get("alternates", []))
 todo = [a for a in articles if a["url"] not in previous]
 
 if scored:
@@ -469,15 +481,18 @@ if guarded:
     print(f"The category check set aside {guarded} articles that cannot stand in the category they were filed under.")
 
 
-def finalists():
+def leaders():
     picked = []
     for category in CATEGORY_KEYS:
-        pool = sorted((a for a in scored if a.get("category") == category
-                       and a["significance"] >= MIN_SCORE and not a.get("merged_into")),
-                      key=rank, reverse=True)[:FINALISTS_PER_CATEGORY]
-        picked += [a for a in pool if not (a.get("verify_version") == VERIFY_VERSION
-                                           and a.get("verified_category") == category)]
+        picked += sorted((a for a in scored if a.get("category") == category
+                          and a["significance"] >= MIN_SCORE and not a.get("merged_into")),
+                         key=rank, reverse=True)[:FINALISTS_PER_CATEGORY]
     return picked
+
+
+def finalists():
+    return [a for a in leaders() if not (a.get("verify_version") == VERIFY_VERSION
+                                         and a.get("verified_category") == a["category"])]
 
 
 if overloaded and finalists():
@@ -531,19 +546,53 @@ for _ in range(2):
           f"a better category, {removed} set aside.")
 
 
+def readable_version(article):
+    tried = {article["source"]}
+    for version in article.get("alternates", []):
+        if len(tried) > ALTERNATES_TO_TRY:
+            break
+        if version["source"] in tried:
+            continue
+        tried.add(version["source"])
+        link = version["url"]
+        if pages.is_google_news(link):
+            link = pages.resolve_google_news(link)
+        page = pages.read_page(link) if link else None
+        if page and page["summary"]:
+            return version, link, page
+    return None
+
+
+def lend_summary(article):
+    found = readable_version(article)
+    if not found:
+        return False
+    version, link, page = found
+    covered = {*article["also_covered_by"], article["source"]}
+    article["also_covered_by"] = sorted(covered - {version["source"]})
+    article.update({"title": version["title"], "source": version["source"], "article_url": link,
+                    "summary": page["summary"],
+                    "banner_image": page["banner_image"] or article.get("banner_image", "")})
+    article.pop("explain_version", None)
+    return True
+
+
+headline_only = [a for a in leaders() if not a.get("summary") and a.get("alternates")]
+if headline_only:
+    print(f"Looking for a readable version of {len(headline_only)} leading stories that have "
+          f"no summary...")
+    with ThreadPoolExecutor(GOOGLE_LOOKUPS_AT_ONCE) as pool:
+        lent = sum(pool.map(lend_summary, headline_only))
+    print(f"  found one for {lent} of them")
+
+
 def article_text(article):
     link = article.get("article_url") or article["url"]
     return "" if pages.is_google_news(link) else pages.read_text(link)
 
 
 def unexplained():
-    picked = []
-    for category in CATEGORY_KEYS:
-        pool = sorted((a for a in scored if a.get("category") == category
-                       and a["significance"] >= MIN_SCORE and not a.get("merged_into")),
-                      key=rank, reverse=True)[:FINALISTS_PER_CATEGORY]
-        picked += [a for a in pool if a.get("explain_version") != EXPLAIN_VERSION]
-    return picked
+    return [a for a in leaders() if a.get("explain_version") != EXPLAIN_VERSION]
 
 
 to_explain = unexplained()
