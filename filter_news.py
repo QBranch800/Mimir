@@ -137,6 +137,10 @@ def category_for(article):
     return next((c for c in options if categories.on_topic(article, c)), None)
 
 
+def version_of(article):
+    return {"title": article["title"], "source": article["source"], "url": article["url"]}
+
+
 def story_words(title):
     return {w.lower() for w in re.findall(r"\b[A-Z][A-Za-z0-9&-]{2,}", re.sub(r"['’]s\b", "", title))}
 
@@ -183,10 +187,12 @@ for article in unique.values():
     if match:
         match["coverage_count"] += 1
         match["also_covered_by"].append(article["source"])
+        match["alternates"].append(version_of(article))
         continue
 
     article["coverage_count"] = 1
     article["also_covered_by"] = []
+    article["alternates"] = []
     kept.append(article)
     kept_keys.append(key)
 
