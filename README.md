@@ -6,7 +6,7 @@ A daily briefing app that surfaces genuinely market-moving news across five fixe
 
 ## Status
 
-Early development, but usable end to end. Each category draws on one source: Google News searches or GDELT. It strictly filters what they return down to at most ten stories per category, scores those for significance with Gemini, and shows the leading story in each as a briefing you read in the browser. A local server adds a refresh button and somewhere to keep your API key, and the briefing refreshes itself when you open the app. [Running the pipeline yourself](#running-the-pipeline-yourself) describes each step.
+Early development, but usable end to end. Every category draws on Google News searches, and geopolitics also draws on GDELT. It strictly filters what they return down to at most ten stories per category, scores those for significance with Gemini, and shows the leading story in each as a briefing you read in the browser. A local server adds a refresh button and somewhere to keep your API key, and the briefing refreshes itself when you open the app. [Running the pipeline yourself](#running-the-pipeline-yourself) describes each step.
 
 ## Setup
 
@@ -134,16 +134,19 @@ company press releases the Financial Times hosts on markets.ft.com are left out.
 
 The individual steps can still be run on their own:
 
-1. `fetch_google.py` fetches monetary policy, US fiscal policy, US macro data and tech and AI
-   headlines from Google News into `google_results.json`, by searching those outlets for the
-   words that define each category ("Federal Reserve", "government shutdown", "jobless
-   claims", "OpenAI" and so on) over the last day. Google ignores the end of a query longer
+1. `fetch_google.py` fetches headlines for all five categories from Google News into
+   `google_results.json`, by searching those outlets for the words that define each category
+   ("Federal Reserve", "government shutdown", "jobless claims", "Iran", "OpenAI" and so on)
+   over the last day. Google ignores the end of a query longer
    than about 200 characters, so each search names only as many outlets as fit, and each set
    of words is searched several times to cover them all. That makes this the slowest step, at
-   around three minutes. It needs no API key. Google gives only a headline, an outlet
-   and a link to a Google redirect page; step 4 fills in the rest.
-2. `fetch_gdelt.py` fetches geopolitics from GDELT's raw event files for the last 24 hours
-   into `gdelt_results.json`. It keeps events between two countries, or involving a body such
+   around three minutes. When Google answers that it is busy, a search waits and is tried
+   again, twice at most, rather than being skipped. It needs no API key. Google gives only a
+   headline, an outlet and a link to a Google redirect page; step 4 fills in the rest.
+2. `fetch_gdelt.py` adds geopolitics from GDELT's raw event files for the last 24 hours
+   into `gdelt_results.json`. GDELT carries far fewer of those outlets than Google News does,
+   and none of Reuters, AP or the paywalled papers, so it supplements the Google searches
+   rather than standing alone. It keeps events between two countries, or involving a body such
    as the UN, reported by those outlets, leaves out live blogs, ranks the articles by how
    widely their events were reported, and reads the headline and summary of the top 20. An
    article whose page cannot be read is dropped rather than given a headline made from its
@@ -152,23 +155,32 @@ The individual steps can still be run on their own:
    passes on costs part of a Gemini request. It drops anything more than 24 hours old,
    anything not from one of those outlets, any headline about a month two to five months
    back, noisy titles, recurring market roundups and live blogs, and any story that is not plainly about a category its source
-   was chosen for, judged by that category's own words. It merges near-duplicate titles, then
-   keeps at most ten stories per category, the ones carried by the most outlets, so a whole day
+   was chosen for, judged by that category's own words. It merges near-duplicate titles,
+   keeping a note of each other outlet's version of the story, then keeps at most ten stories
+   per category, the ones carried by the most outlets, so a whole day
    normally fits in one Gemini request. A macro data release gets one of those ten however many
    outlets report it.
 4. `score_news.py` asks Gemini to rate each article from 1 to 10 against the five categories.
    First it finds the real address of each new Google News story and reads its summary and
-   image from the outlet's own page. Paywalled sites often refuse; those stories keep just
-   their headline. A summary always ends on a full sentence: when an outlet's description
-   stops mid-sentence, Mimir completes it from the article's text, or shortens it to its last
-   full sentence, or leaves it out. It tags each article with the category it belongs to, then checks its own
-   work before writing `scored.json`:
+   image from the outlet's own page, three at a time. When Google or an outlet answers that it
+   is busy, Mimir waits and tries again, twice at most. Paywalled sites often refuse outright;
+   those are not asked again, and their stories keep just their headline. A summary always
+   ends on a full sentence: when an outlet's description stops mid-sentence, Mimir completes
+   it from the article's text, or shortens it to its last full sentence, or leaves it out. It
+   tags each article with the category it belongs to, then checks its own work before writing
+   `scored.json`:
    - a story filed under a category whose source it did not come from, or under monetary
      policy, fiscal policy or macro data without ever using that category's own vocabulary,
      is set aside as a misfile
    - the few stories the briefing will actually show are checked again in one small request,
      which can confirm them, move them to a better category, or set them aside, and which
      keeps the same event from leading two categories at once
+
+   If one of those stories has no summary because its outlet refused, Mimir tries up to three
+   other outlets that ran the same report under a near-identical headline, as happens when an
+   agency story appears on several sites, and shows the first one it can read instead: its
+   headline, outlet, link, summary and image. A story told in different words elsewhere is
+   never swapped in, since that would put another article under the same score.
 
    Finally it writes a short explanation of each of those stories, saying what happened and
    why it matters, from the article's own text where the outlet allows it to be read. It is
