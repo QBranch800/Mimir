@@ -9,8 +9,8 @@ from urllib.parse import quote
 import requests
 
 import outlets
+import pages
 import paths
-from pages import HEADERS
 
 SEARCH_URL = "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
 QUERIES = {
@@ -65,7 +65,7 @@ def site_groups(query):
 
 def search(text):
     url = SEARCH_URL.format(query=quote(text))
-    response = requests.get(url, headers=HEADERS, timeout=15)
+    response = pages.fetch("GET", url)
     response.raise_for_status()
     return ET.fromstring(response.content).findall(".//item")
 

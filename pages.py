@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import requests
@@ -9,6 +10,8 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleW
                          "(KHTML, like Gecko) Chrome/126 Safari/537.36"}
 GOOGLE_NEWS = "https://news.google.com/"
 GOOGLE_CONSENT = {"SOCS": "CAI"}
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_WAITS = (10, 30)
 SUMMARY_LIMIT = 600
 ABBREVIATIONS = {"mr", "mrs", "ms", "dr", "st", "jr", "sr", "corp", "inc", "ltd", "co", "gov",
                  "sen", "rep", "gen", "lt", "no", "vs", "jan", "feb", "mar", "apr", "jun", "jul",
@@ -69,9 +72,21 @@ def canonical_url(url):
     return urlunparse(parts._replace(query=urlencode(query), fragment=""))
 
 
+def fetch(method, url, **options):
+    for wait in RETRY_WAITS:
+        try:
+            response = requests.request(method, url, headers=HEADERS, timeout=15, **options)
+            if response.status_code not in RETRY_STATUS:
+                return response
+        except requests.RequestException:
+            pass
+        time.sleep(wait)
+    return requests.request(method, url, headers=HEADERS, timeout=15, **options)
+
+
 def read_page(url):
     try:
-        response = requests.get(url, headers=HEADERS, timeout=15)
+        response = fetch("GET", url)
         response.raise_for_status()
         meta = trafilatura.extract_metadata(response.text, default_url=url)
         if meta is None:
@@ -91,7 +106,7 @@ def read_page(url):
 
 def read_text(url):
     try:
-        response = requests.get(url, headers=HEADERS, timeout=15)
+        response = fetch("GET", url)
         response.raise_for_status()
         return " ".join((trafilatura.extract(response.text) or "").split())
     except Exception:
@@ -105,8 +120,8 @@ def is_google_news(url):
 def resolve_google_news(url):
     try:
         article_id = urlparse(url).path.rsplit("/", 1)[-1]
-        page = requests.get(GOOGLE_NEWS + "rss/articles/" + article_id,
-                            headers=HEADERS, cookies=GOOGLE_CONSENT, timeout=15).text
+        page = fetch("GET", GOOGLE_NEWS + "rss/articles/" + article_id,
+                     cookies=GOOGLE_CONSENT).text
         signature = re.search(r'data-n-a-sg="([^"]+)"', page)
         timestamp = re.search(r'data-n-a-ts="([^"]+)"', page)
         if not (signature and timestamp):
@@ -115,10 +130,10 @@ def resolve_google_news(url):
                    [["X", "X", ["X", "X"], None, None, 1, 1, "US:en", None, 1, None, None,
                      None, None, None, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, None, 0, 0, None, 0],
                    article_id, int(timestamp.group(1)), signature.group(1)]
-        response = requests.post(
-            GOOGLE_NEWS + "_/DotsSplashUi/data/batchexecute",
+        response = fetch(
+            "POST", GOOGLE_NEWS + "_/DotsSplashUi/data/batchexecute",
             data={"f.req": json.dumps([[["Fbv4je", json.dumps(request), None, "generic"]]])},
-            headers=HEADERS, cookies=GOOGLE_CONSENT, timeout=15)
+            cookies=GOOGLE_CONSENT)
         for line in response.text.splitlines():
             if line.startswith('[["wrb.fr"'):
                 reply = json.loads(json.loads(line)[0][2])
