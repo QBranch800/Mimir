@@ -38,6 +38,7 @@ SECOND_CHANCE_WAIT = 30
 VERIFY_WAIT = 20
 MIN_SCORE = 4
 SUMMARY_CHARS = 300
+GOOGLE_LOOKUPS_AT_ONCE = 3
 
 SYSTEM_PROMPT = """You rate news articles for a daily briefing that covers exactly five categories.
 Score an article's significance only in relation to these:
@@ -349,7 +350,7 @@ def read_google_story(article):
 google = [a for a in todo if pages.is_google_news(a["url"])]
 if google:
     print(f"Reading the pages behind {len(google)} Google News stories...")
-    with ThreadPoolExecutor(8) as pool:
+    with ThreadPoolExecutor(GOOGLE_LOOKUPS_AT_ONCE) as pool:
         list(pool.map(read_google_story, google))
     print(f"  found {sum(1 for a in google if a.get('article_url'))} of them; "
           f"{sum(1 for a in google if a['summary'])} had a summary and "
