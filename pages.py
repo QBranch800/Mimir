@@ -88,11 +88,11 @@ def read_page(url):
     try:
         response = fetch("GET", url)
         response.raise_for_status()
-        meta = trafilatura.extract_metadata(response.text, default_url=url)
+        meta = trafilatura.extract_metadata(response.content, default_url=url)
         if meta is None:
             return None
         description = " ".join((meta.description or "").split())
-        body = "" if is_whole(description) else trafilatura.extract(response.text) or ""
+        body = "" if is_whole(description) else trafilatura.extract(response.content) or ""
         summary = summary_from(description, body)
     except Exception:
         return None
@@ -108,7 +108,7 @@ def read_text(url):
     try:
         response = fetch("GET", url)
         response.raise_for_status()
-        return " ".join((trafilatura.extract(response.text) or "").split())
+        return " ".join((trafilatura.extract(response.content) or "").split())
     except Exception:
         return ""
 
