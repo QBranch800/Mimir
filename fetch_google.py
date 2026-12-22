@@ -45,6 +45,25 @@ QUERIES = {
         '"Microsoft" OR "Amazon Web Services" OR "Google Cloud" OR "Oracle" AI',
         '"data center" OR "export controls" OR "AI regulation" OR "antitrust" tech',
     ],
+    "commodities": [
+        '"crude oil" OR "Brent" OR "WTI" OR "oil prices" OR "OPEC"',
+        '"gold price" OR "silver price" OR "precious metals" OR "copper"',
+        '"natural gas" OR "LNG" OR "energy prices"',
+        '"wheat" OR "corn" OR "soybeans" OR "coffee" OR "cocoa"',
+        '"lithium" OR "iron ore" OR "commodity prices"',
+    ],
+    "earnings": [
+        '"quarterly earnings" OR "quarterly results" OR "earnings report" OR "earnings season"',
+        '"revenue guidance" OR "profit guidance" OR "earnings beat" OR "earnings miss"',
+        '"merger" OR "acquisition" OR "takeover" OR "buyout"',
+        '"IPO" OR "initial public offering" OR "stock split" OR "buyback"',
+    ],
+    "bonds_and_currencies": [
+        '"Treasury yield" OR "bond yield" OR "10-year yield" OR "yield curve"',
+        '"bond auction" OR "bond market" OR "credit spread" OR "fixed income"',
+        '"dollar index" OR "DXY" OR "forex" OR "exchange rate"',
+        '"euro" OR "yen" OR "sterling" OR "yuan" currency',
+    ],
 }
 LOOKBACK = "1d"
 MAX_QUERY_CHARS = 190
