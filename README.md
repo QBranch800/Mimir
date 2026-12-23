@@ -2,7 +2,7 @@
 
 # Mimir
 
-A daily briefing app that surfaces genuinely market-moving news across five fixed categories: monetary policy, US fiscal policy, US macroeconomic data, geopolitics, and tech and AI. It filters out the routine single-stock noise that fills most financial feeds.
+A daily briefing app that surfaces genuinely market-moving news across eight fixed categories chosen for a portfolio of US assets: monetary policy, US fiscal policy, US macroeconomic data, geopolitics, tech and AI, commodities, earnings, and bonds and currencies. It filters out the routine single-stock noise that fills most financial feeds.
 
 ## Status
 
@@ -25,7 +25,8 @@ which categories appear and in what order, and a way to clear saved stories.
 
 Opening a story shows its summary, its image, and the explanation written for it. A story
 whose source gives no image shows a picture for its category instead, from
-`assets/categories/`, both in the list and when it is opened. Saved stories keep their own copy on the device, so they stay in
+`assets/categories/`, both in the list and when it is opened. Commodities, earnings, and bonds
+and currencies have no picture there yet, so their stories show an empty frame instead. Saved stories keep their own copy on the device, so they stay in
 Saved after they have dropped out of the day's briefing.
 
 The best way to open it is to run the local server:
@@ -71,7 +72,8 @@ allowance resets, since opening the app again before then would only fail the sa
 
 Ready-made builds for macOS and Windows are on the
 [releases page](https://github.com/QBranch800/Mimir/releases). Download the zip for your
-system, unzip it and open the app.
+system, unzip it and open the app. A release can go out with only one of the two when the
+other could not be built at the time; v0.1.17 has only the Windows build so far.
 
 To build just for yourself on the machine you are sitting at, follow [Setup](#setup) and then
 run `python3 build_desktop.py`.
@@ -109,7 +111,8 @@ On first run the app asks for your API key rather than showing an empty briefing
 ### Publishing a release
 
 This part is for the maintainer. Pushing a `v*` tag builds both apps and publishes them on the
-releases page. Running **Build desktop apps** from the Actions tab builds them without
+releases page. If one build fails, or GitHub never finds a machine to run it on, the release
+still goes out with whichever builds succeeded; it is skipped only if neither did. Running **Build desktop apps** from the Actions tab builds them without
 publishing, leaving the zips attached to that run for two weeks. Either way they are built on
 a real Mac and a real Windows machine, because PyInstaller cannot cross compile.
 
@@ -134,9 +137,10 @@ company press releases the Financial Times hosts on markets.ft.com are left out.
 
 The individual steps can still be run on their own:
 
-1. `fetch_google.py` fetches headlines for all five categories from Google News into
+1. `fetch_google.py` fetches headlines for all eight categories from Google News into
    `google_results.json`, by searching those outlets for the words that define each category
-   ("Federal Reserve", "government shutdown", "jobless claims", "Iran", "OpenAI" and so on)
+   ("Federal Reserve", "government shutdown", "jobless claims", "Iran", "OpenAI", "crude oil",
+   "quarterly earnings", "Treasury yield" and so on)
    over the last day. Google ignores the end of a query longer
    than about 200 characters, so each search names only as many outlets as fit, and each set
    of words is searched several times to cover them all. That makes this the slowest step, at
@@ -160,7 +164,7 @@ The individual steps can still be run on their own:
    per category, the ones carried by the most outlets, so a whole day
    normally fits in one Gemini request. A macro data release gets one of those ten however many
    outlets report it.
-4. `score_news.py` asks Gemini to rate each article from 1 to 10 against the five categories.
+4. `score_news.py` asks Gemini to rate each article from 1 to 10 against the eight categories.
    First it finds the real address of each new Google News story and reads its summary and
    image from the outlet's own page, three at a time. When Google or an outlet answers that it
    is busy, Mimir waits and tries again, twice at most. Paywalled sites often refuse outright;
@@ -170,7 +174,8 @@ The individual steps can still be run on their own:
    tags each article with the category it belongs to, then checks its own work before writing
    `scored.json`:
    - a story filed under a category whose source it did not come from, or under monetary
-     policy, fiscal policy or macro data without ever using that category's own vocabulary,
+     policy, fiscal policy, macro data, commodities, earnings or bonds and currencies without
+     ever using that category's own vocabulary,
      is set aside as a misfile
    - the few stories the briefing will actually show are checked again in one small request,
      which can confirm them, move them to a better category, or set them aside, and which
