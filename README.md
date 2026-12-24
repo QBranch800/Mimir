@@ -2,7 +2,7 @@
 
 # Mimir
 
-A daily briefing app that surfaces genuinely market-moving news across eight fixed categories chosen for a portfolio of US assets: monetary policy, US fiscal policy, US macroeconomic data, geopolitics, tech and AI, commodities, earnings, and bonds and currencies. It filters out the routine single-stock noise that fills most financial feeds.
+A daily briefing app that surfaces genuinely market-moving news across eight fixed categories chosen for a portfolio of US assets: monetary policy, US fiscal policy, US macroeconomic data, geopolitics, tech and AI, commodities, earnings, bonds and currencies. It filters out the routine single-stock noise that fills most financial feeds.
 
 ## Status
 
