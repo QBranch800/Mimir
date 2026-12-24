@@ -23,7 +23,8 @@ The briefing shows the single most significant story in each category, with a
 reading pane beside it. Settings has a theme switch, a significance threshold, control over
 which categories appear and in what order, and a way to clear saved stories.
 
-Opening a story shows its summary, its image, and the explanation written for it. A story
+Opening a story shows its image, the explanation written for it, and what it could mean for US
+markets. A story
 whose source gives no image shows a picture for its category instead, from
 `assets/categories/`, both in the list and when it is opened. Saved stories keep their own copy on the device, so they stay in
 Saved after they have dropped out of the day's briefing.
@@ -154,7 +155,8 @@ The individual steps can still be run on their own:
    article whose page cannot be read is dropped rather than given a headline made from its
    address. It needs no key.
 3. `filter_news.py` merges both into `filtered.json`, strictly, since every story it
-   passes on costs part of a Gemini request. It drops anything more than 24 hours old,
+   passes on costs part of a Gemini request. It drops anything more than 24 hours old, except US inflation and
+   jobs figures, which are kept for three days so a big release still leads on quieter days after it,
    anything not from one of those outlets, any headline about a month two to five months
    back, noisy titles, stock tips, price-quote pages, recurring market roundups, live blogs,
    podcasts, videos and opinion pieces, and any story that is not plainly about a category its source
@@ -171,7 +173,10 @@ The individual steps can still be run on their own:
    First it finds the real address of each new Google News story and reads its summary and
    image from the outlet's own page, three at a time. When Google or an outlet answers that it
    is busy, Mimir waits and tries again, twice at most. Paywalled sites often refuse outright;
-   those are not asked again, and their stories keep just their headline. A summary always
+   those are not asked again, and their stories keep just their headline. Google News often gives
+   an updated page today's date, so Mimir goes by the date in the article itself: one that turns
+   out to be old is replaced with a current report of the same story, or dropped. So is a page
+   that is only a video or audio clip. A summary always
    ends on a full sentence: when an outlet's description stops mid-sentence, Mimir completes
    it from the article's text, or shortens it to its last full sentence, or leaves it out. It
    tags each article with the category it belongs to, then checks its own work before writing
@@ -179,9 +184,19 @@ The individual steps can still be run on their own:
    - a story filed under a category whose source it did not come from, or under monetary
      policy, fiscal policy or macro data without ever using that category's own vocabulary,
      is set aside as a misfile
+   - US data releases are ranked by how much they usually move markets: inflation (CPI, PCE) and
+     the monthly jobs report first, then GDP, retail sales, producer prices and business surveys
+     (at most 7), then home sales, jobless claims and the rest (at most 6). An inflation or jobs
+     report more than a day old gets at most 8, so a newer one can overtake it
    - the few stories the briefing will actually show are checked again in one small request,
      which can confirm them, move them to a better category, or set them aside, and which
      keeps the same event from leading two categories at once
+   - in that same request, each of those stories is compared with later reports of it from
+     everything that was fetched. If it has moved on, as when a bill that passed the House
+     reaches the president, the briefing switches to the report of the latest step. Data
+     releases are left alone, since a figure stands until the next one
+   - other central banks get at most 5 (7 for a surprise), so the Fed leads monetary policy
+     when it has made news
 
    If one of those stories has no summary because its outlet refused, Mimir tries up to three
    other outlets that ran the same report under a near-identical headline, as happens when an
@@ -191,7 +206,11 @@ The individual steps can still be run on their own:
 
    Finally it writes a short explanation of each of those stories, saying what happened and
    why it matters, from the article's own text where the outlet allows it to be read. It is
-   told to use only facts the article states. Each explanation is written once and kept.
+   told to use only facts the article states. Beside it goes a separate part on what the news
+   could mean for US markets: stocks and sectors, Treasury yields, the dollar. That part is
+   Gemini's reasoning rather than reporting, and it is told to invent no figures and give no
+   advice. It is given the day's headlines on how US markets moved (`market_moves.json`, saved by
+   step 3) and may state a move as fact only when one of those or the article reports it. Both are written once and kept.
 
    It uses `gemini-3.5-flash-lite`. If that is overloaded it falls back to
    `gemini-3.1-flash-lite`, which has its own free allowance. Those scores are marked
