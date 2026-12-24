@@ -47,11 +47,18 @@ QUERIES = {
     ],
 }
 LOOKBACK = "1d"
+MAJOR_PRINT_LOOKBACK = "3d"
+MAJOR_PRINT_WORDS = ("CPI", "nonfarm payrolls")
 MAX_QUERY_CHARS = 190
 
 
+def lookback(query):
+    major = any(f'"{word}"' in query for word in MAJOR_PRINT_WORDS)
+    return MAJOR_PRINT_LOOKBACK if major else LOOKBACK
+
+
 def search_text(query, sites):
-    return f"when:{LOOKBACK} ({query}) ({' OR '.join('site:' + site for site in sites)})"
+    return f"when:{lookback(query)} ({query}) ({' OR '.join('site:' + site for site in sites)})"
 
 
 def site_groups(query):

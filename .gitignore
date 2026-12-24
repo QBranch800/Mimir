@@ -5,6 +5,7 @@ __pycache__/
 google_results.json
 gdelt_results.json
 filtered.json
+market_moves.json
 scored.json
 NEXT_STEPS.md
 briefing_data.js

@@ -3,6 +3,7 @@ import datetime
 import difflib
 import functools
 import json
+import math
 import os
 import re
 
@@ -60,6 +61,7 @@ LIVE_BLOG_TITLE = re.compile(
 SIMILARITY_THRESHOLD = 0.8
 
 MAX_AGE_HOURS = 24
+MAJOR_PRINT_MAX_AGE_HOURS = 72
 
 MONTHS = ("January February March April May June July August September October November "
           "December").split()
@@ -76,7 +78,14 @@ STALE_MONTHS_BACK = range(2, 6)
 
 MAX_PER_CATEGORY = 10
 
-REPOST_SITES = {"finance.yahoo.com", "forbes.com"}
+US_MARKET_MOVE = re.compile(
+    r"\bwall st(?:reet)?\b|\bu\.?s\.? (?:stocks?|stock indexes|stock futures|futures|dollar)\b|"
+    r"\btreasur(?:y|ies)\b|\bs&p 500\b|\bnasdaq\b|\bdow\b|\bdollar\b|\bchip stocks\b", re.I)
+YIELD_MOVE = re.compile(
+    r"\btreasur(?:y|ies)\b.{0,30}\b(?:climb|r[io]se|fall|fell|jump|drop|slip|gain|eas|steady|higher|lower)", re.I)
+MARKET_MOVES_KEPT = 14
+DEVELOPMENT_CLOSENESS = 5.5
+DEVELOPMENTS_KEPT = 14
 
 MARKET_MOVING_BONUS = 4
 MARKET_MOVING = re.compile(
@@ -179,7 +188,7 @@ def category_for(article):
 
 
 def is_repost(article):
-    return any(outlets.site_of(article.get(key)) in REPOST_SITES for key in ("source_url", "url"))
+    return any(outlets.site_of(article.get(key)) in outlets.REPOST_SITES for key in ("source_url", "url"))
 
 
 def contradict(a, b):
@@ -222,8 +231,11 @@ dropped = {"too old": 0, "about an earlier month": 0, "not from a listed outlet"
 for article in unique.values():
     age = age_hours(article, now)
     if age is not None and age > MAX_AGE_HOURS:
-        dropped["too old"] += 1
-        continue
+        if (age > MAJOR_PRINT_MAX_AGE_HOURS or not categories.is_major_print(article)
+                or MARKET_RECAP.search(article["title"])):
+            dropped["too old"] += 1
+            continue
+        article["topic"] = "us_macro_data"
     if about_an_earlier_month(article["title"], now.astimezone()):
         dropped["about an earlier month"] += 1
         continue
@@ -330,13 +342,49 @@ def pick(pool):
     return [pool[i] for i in chosen]
 
 
+def story_stems(article):
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in title_words(article)}
+
+
+stems = {a["url"]: story_stems(a) for a in kept}
+stem_counts = collections.Counter(w for found in stems.values() for w in found)
+
+
+def developments_of(article):
+    mine = stems[article["url"]]
+    related = []
+    for other in kept:
+        if other is article or MARKET_RECAP.search(other["title"]):
+            continue
+        shared = mine & stems[other["url"]]
+        closeness = sum(math.log(len(kept) / stem_counts[w]) for w in shared)
+        if len(shared) >= 2 and closeness >= DEVELOPMENT_CLOSENESS:
+            related.append((is_repost(other), -closeness, other))
+    related.sort(key=lambda r: r[:2])
+    return [{**{key: other[key] for key in ("title", "source", "url", "time_published")},
+             "closeness": round(-distance, 1)}
+            for _, distance, other in related[:DEVELOPMENTS_KEPT]]
+
+
 picked = []
 for category in categories.SOURCES:
     pool = [a for a in kept if a["topic"] == category]
     chosen = pick(pool)
     picked += chosen
     print(f"  {category:17} {len(pool):4} candidates -> {len(chosen)} sent for scoring")
+for article in picked:
+    article["developments"] = developments_of(article)
 print(f"{len(picked)} articles go to Gemini")
+
+market_moves = sorted((a for a in unique.values()
+                       if (YIELD_MOVE.search(a["title"]) or US_MARKET_MOVE.search(a["title"])
+                           and MARKET_RECAP.search(a["title"]))
+                       and from_listed_outlet(a) and not is_repost(a)
+                       and (age_hours(a, now) or 0) <= MAX_AGE_HOURS + 12),
+                      key=lambda a: a["time_published"], reverse=True)[:MARKET_MOVES_KEPT]
+with open(paths.data("market_moves.json"), "w") as f:
+    json.dump([{key: a[key] for key in ("title", "source", "time_published")} for a in market_moves],
+              f, indent=2)
 
 with open(paths.data("filtered.json"), "w") as f:
     json.dump(picked, f, indent=2)
