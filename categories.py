@@ -74,7 +74,7 @@ GUARDED = {"monetary_policy", "us_fiscal_policy", "us_macro_data"}
 US_ONLY = {"us_fiscal_policy", "us_macro_data"}
 _US_CASED = re.compile(r"\bU\.?S\.?A?\b")
 _US_WORDS = re.compile(
-    r"united states|(?<!latin )(?<!south )(?<!central )(?<!north )\bamerica(?:n|ns)?\b|"
+    r"united states|(?<!latin )(?<!south )(?<!central )(?<!north )(?<!anglo )\bamerica(?:n|ns)?\b|"
     r"white house|\bthe fed\b|\bwashington\b|\btrump\b|\birs\b|\bcbo\b|\bbessent\b|"
     r"wall street|\bdow\b|s&p 500|\bnasdaq\b|\bbls\b|bureau of labor|commerce department|"
     r"\brepublicans?\b|\bdemocrats?\b|\bgop\b",

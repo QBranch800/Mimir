@@ -1,6 +1,7 @@
 import collections
 import datetime
 import difflib
+import functools
 import json
 import os
 import re
@@ -28,7 +29,18 @@ BLOCKED_TITLE_PATTERNS = [
     re.compile(r"\bmarket chatter\b", re.I),
     re.compile(r"\binvestigating (allegations|claims)\b|\bclass action\b|\bshareholder (alert|rights)\b", re.I),
     re.compile(r"^(file )?photos?\b|\bfile photo\b", re.I),
+    re.compile(r"\bstock price\b.{0,20}\b(news|today)\b|\bstock news (&|and) headlines\b|"
+               r"\bprices and news\b|\bseasonal returns\b|\bfinancials - |"
+               r"\bprofile and biography\b", re.I),
+    re.compile(r"\bno-brainer\b|\b(bull|bear) case\b|\bprice targets?\b|\btoo cheap to ignore\b|"
+               r"\bbuy right now\b|\b(stocks?|shares?) (wins?|to (own|watch|avoid))\b|"
+               r"\bmillionaire\b|\bscoops? up\b", re.I),
 ]
+
+NOT_REPORTING_TITLE = re.compile(
+    r"^(watch|podcast|opinion|commentary|advertisement|review|q&a|highlights?)\b\s*[:|-]?|"
+    r"\bpodcasts?\b|\bnewsletter\b|\bopinion\s*[:|]|\|\s*opinion\b|\breview: |\bmarket talk\b|"
+    r"\btech disruptors\b|\btraders react\b", re.I)
 
 ROUNDUP_TITLE_PATTERNS = [
     re.compile(r"\bdaily open\b", re.I),
@@ -38,6 +50,7 @@ ROUNDUP_TITLE_PATTERNS = [
     re.compile(r"\bweek ahead\b", re.I),
     re.compile(r"\bweekly (recap|roundup|preview|wrap)\b", re.I),
     re.compile(r"\b(opening|closing) bell\b", re.I),
+    re.compile(r"\bworld in brief\b|\bworld business report\b|^tracking trump\b", re.I),
 ]
 
 LIVE_BLOG_TITLE = re.compile(
@@ -62,6 +75,34 @@ MONTH_IN_TITLE = re.compile(
 STALE_MONTHS_BACK = range(2, 6)
 
 MAX_PER_CATEGORY = 10
+
+REPOST_SITES = {"finance.yahoo.com", "forbes.com"}
+
+MARKET_MOVING_BONUS = 4
+MARKET_MOVING = re.compile(
+    r"\btariffs?\b|\btrade (?:war|truce|deal|talks)\b|\bexport (?:curbs?|controls?|restrictions?|bans?)\b|"
+    r"\bchip[- ](?:exports?|export|trade|bill)\b|\bchip smuggling\b|\brare earths?\b|\bsanctions?\b|"
+    r"\boil (?:prices?|tankers?|supply|falls?|rises?|jumps?|surges?|settles?)\b|\bopec\b|"
+    r"\bshipping\b|\bstrait of hormuz\b|\bred sea\b|\bantitrust\b|\bcredit rating\b|\bdowngrade\b|"
+    r"\brate (?:cuts?|hikes?|decision|path)\b|\binflation\b|\bpayrolls\b|\bjobs report\b|"
+    r"\bgovernment shutdown\b|\bdebt (?:ceiling|limit)\b|\btax (?:bill|cuts?|hike)\b|"
+    r"\btreasury (?:yields?|auction)\b|\$\d[\d.,]* ?(?:billion|trillion)\b", re.I)
+
+EXCLUSIVE = re.compile(r"^exclusive\b", re.I)
+MARKET_RECAP = re.compile(
+    r"\b(?:stocks?|shares|equities|stock indexes|futures|wall st(?:reet)?|dollar|euro|gold|currencies|"
+    r"rupee|bitcoin)\b.{0,25}\b(?:rises?|falls?|gains?|slips?|advances?|swings?|ends?|climbs?|eases?|"
+    r"steady|subdued|lackluster|weak|near|holds?|lift)\b", re.I)
+
+FILLER_WORDS = set("a an and are as at be by for from has have in is it its new of on or over says than "
+                   "that the to was were will with after amid".split())
+
+OPPOSITES = [
+    ({"raise", "raises", "raised", "hike", "hikes", "hiked", "boost", "increase", "increases"},
+     {"cut", "cuts", "lower", "lowers", "lowered", "reduce", "reduces", "decrease", "decreases"}),
+    ({"rise", "rises", "rose", "up", "gain", "gains", "higher", "climb", "climbs", "jump", "jumps"},
+     {"fall", "falls", "fell", "down", "drop", "drops", "slip", "slips", "lower", "slide", "slides"}),
+]
 
 SOURCE_FILES = {
     "google_results.json": "google",
@@ -137,6 +178,32 @@ def category_for(article):
     return next((c for c in options if categories.on_topic(article, c)), None)
 
 
+def is_repost(article):
+    return any(outlets.site_of(article.get(key)) in REPOST_SITES for key in ("source_url", "url"))
+
+
+def contradict(a, b):
+    a, b = set(a.split()), set(b.split())
+    only_a, only_b = a - b, b - a
+    return any((only_a & one and only_b & other) or (only_a & other and only_b & one)
+               for one, other in OPPOSITES)
+
+
+def nearly_same(a, b):
+    if 2 * min(len(a), len(b)) < SIMILARITY_THRESHOLD * (len(a) + len(b)):
+        return False
+    shared = (letters(a) & letters(b)).total()
+    if 2 * shared < SIMILARITY_THRESHOLD * (len(a) + len(b)):
+        return False
+    return (difflib.SequenceMatcher(None, a, b).ratio() >= SIMILARITY_THRESHOLD
+            and not contradict(a, b))
+
+
+@functools.lru_cache(maxsize=None)
+def letters(text):
+    return collections.Counter(text)
+
+
 def version_of(article):
     return {"title": article["title"], "source": article["source"], "url": article["url"]}
 
@@ -150,6 +217,7 @@ kept = []
 kept_keys = []
 dropped = {"too old": 0, "about an earlier month": 0, "not from a listed outlet": 0,
            "stock filler title": 0, "market roundup": 0, "live blog": 0,
+           "not a news report": 0,
            "not plainly about its category": 0}
 for article in unique.values():
     age = age_hours(article, now)
@@ -171,6 +239,9 @@ for article in unique.values():
     if LIVE_BLOG_TITLE.search(article["title"]):
         dropped["live blog"] += 1
         continue
+    if NOT_REPORTING_TITLE.search(article["title"]):
+        dropped["not a news report"] += 1
+        continue
     category = category_for(article)
     if not category:
         dropped["not plainly about its category"] += 1
@@ -180,7 +251,7 @@ for article in unique.values():
     key = normalize_title(article["title"])
     match = None
     for i, other_key in enumerate(kept_keys):
-        if difflib.SequenceMatcher(None, key, other_key).ratio() >= SIMILARITY_THRESHOLD:
+        if nearly_same(key, other_key):
             match = kept[i]
             break
 
@@ -214,25 +285,37 @@ def outlet(source):
     return words[0] if words else source
 
 
+def title_words(article):
+    return set(normalize_title(article["title"]).split()) - FILLER_WORDS
+
+
 def release(article):
     return next((i for i, p in enumerate(MACRO_RELEASES) if p.search(article["title"])), None)
 
 
 def pick(pool):
     names = [rare_names(a) for a in pool]
+    words = [title_words(a) for a in pool]
     releases = [release(a) if a["topic"] == "us_macro_data" else None for a in pool]
 
     def same_story(i, j):
-        return len(names[i] & names[j]) >= 2 or (releases[i] is not None and releases[i] == releases[j])
+        shared = len(words[i] & words[j])
+        return (len(names[i] & names[j]) >= 2
+                or (releases[i] is not None and releases[i] == releases[j])
+                or (shared >= 4 and shared >= 0.5 * min(len(words[i]), len(words[j]))))
 
-    outlets = []
+    weights = []
     for i, article in enumerate(pool):
         carried = {article["source"], *article["also_covered_by"]}
         carried |= {pool[j]["source"] for j in range(len(pool)) if j != i and same_story(i, j)}
-        outlets.append(len({outlet(s) for s in carried}))
+        recap = MARKET_RECAP.search(article["title"])
+        bonus = MARKET_MOVING_BONUS if MARKET_MOVING.search(article["title"]) and not recap else 0
+        if bonus and EXCLUSIVE.search(article["title"]):
+            bonus *= 2
+        weights.append(len({outlet(s) for s in carried}) + bonus)
 
     order = sorted(range(len(pool)), key=lambda i: pool[i].get("time_published") or "", reverse=True)
-    order.sort(key=lambda i: (-outlets[i], -(pool[i].get("gdelt_weight") or 0)))
+    order.sort(key=lambda i: (is_repost(pool[i]), -weights[i], -(pool[i].get("gdelt_weight") or 0)))
 
     chosen = []
     for i in order:
