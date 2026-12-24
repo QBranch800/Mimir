@@ -72,7 +72,7 @@ _CORE_RE = {cat: re.compile("|".join(terms), re.I) for cat, terms in CORE.items(
 GUARDED = {"monetary_policy", "us_fiscal_policy", "us_macro_data"}
 
 US_ONLY = {"us_fiscal_policy", "us_macro_data"}
-_US_CASED = re.compile(r"\bU\.?S\.?A?\b")
+_US_CASED = re.compile(r"\bU\.?S\.?A?\b|\bFed\b|\bFederal Reserve\b|\bPCE\b")
 _US_WORDS = re.compile(
     r"united states|(?<!latin )(?<!south )(?<!central )(?<!north )(?<!anglo )\bamerica(?:n|ns)?\b|"
     r"white house|\bthe fed\b|\bwashington\b|\btrump\b|\birs\b|\bcbo\b|\bbessent\b|"
@@ -112,6 +112,64 @@ def is_foreign(article):
 
 def _text(article):
     return f"{article.get('title') or ''} {article.get('summary') or ''}"
+
+
+MAJOR_PRINT = re.compile(
+    r"\bcpi\b|\bpce\b|consumer price|\bcore inflation\b|"
+    r"\binflation (?:gauge|measure|metric|reading|report|data|rate|figures?|index|print)\b|"
+    r"\binflation (?:hits?|holds?|stays?|remains?|r[io]ses?|falls?|fell|climb\w*|jump\w*|accelerat\w*|"
+    r"cool\w*|eas(?:es|ed)|slow\w*|surg\w*|unexpectedly)\b|"
+    r"\bpayrolls?\b|\bjobs report\b|\bunemployment rate\b", re.I)
+PRINT_PREVIEW = re.compile(
+    r"\bahead of\b|\bawait\w*|\bbrac(?:e|es|ing) for\b|\bpreview\b|\bwhat to (?:expect|watch)\b|"
+    r"\b(?:is|are) expected to\b|\blooms?\b", re.I)
+MIDDLE_PRINT = re.compile(
+    r"\bgdp\b|gross domestic product|retail sales|\bism\b|\bpmi\b|purchasing managers|"
+    r"\bppi\b|producer prices?|consumer spending", re.I)
+
+
+def is_major_print(article):
+    title = article.get("title") or ""
+    return (bool(MAJOR_PRINT.search(title)) and not PRINT_PREVIEW.search(title)
+            and on_topic(article, "us_macro_data"))
+
+
+STATES_RESULT = re.compile(
+    r"\d|\b(?:three|two|four|five|six)-(?:year|month)\b|\b(?:highs?|lows?|higher|lower|hotter|cooler|"
+    r"unchanged|r[io]ses?|falls?|fell|climb\w*|jump\w*|drop\w*|accelerat\w*|cool\w*|slow\w*|eas(?:es|ed))\b",
+    re.I)
+
+
+def states_result(article):
+    return bool(STATES_RESULT.search(article.get("title") or ""))
+
+
+def macro_ceiling(article, age_hours):
+    if is_major_print(article):
+        fresh = age_hours is None or age_hours <= 24
+        return 10 if fresh and article.get("summary") else 8
+    return 7 if MIDDLE_PRINT.search(article.get("title") or "") else 6
+
+
+CHIP_RULES = re.compile(
+    r"(?=.*\b(?:chips?|chipmakers?|semiconductors?|nvidia)\b)"
+    r"(?=.*\b(?:exports?|curbs?|bill|controls?|restrictions?|crackdown)\b)", re.I)
+OTHER_TRADE_NEWS = re.compile(r"\btruce\b|\brare[- ]earths?\b", re.I)
+
+
+def is_chip_rules(article):
+    title = article.get("title") or ""
+    return bool(CHIP_RULES.search(title)) and not OTHER_TRADE_NEWS.search(title)
+
+
+SURPRISE = re.compile(r"\bsurpris\w*|\bunexpected\w*|\bemergency\b|\bshock\w*|\binterven\w*", re.I)
+
+
+def monetary_ceiling(article):
+    title = article.get("title") or ""
+    if is_about_us({"title": title}):
+        return 10
+    return 7 if SURPRISE.search(title) else 5
 
 
 def categories_of(feed):
