@@ -153,6 +153,9 @@
   .hero-stand-in { aspect-ratio: 16 / 9; object-fit: cover; }
 
   .body p { font-size: 15.5px; line-height: 1.62; margin: 0 0 16px; color: var(--ink); }
+  .impact { border-left: 2px solid var(--ink-3); padding: 2px 0 2px 16px; margin: 6px 0 22px; }
+  .impact h3 { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0 0 7px; }
+  .impact p:last-child { margin-bottom: 0; }
   .readmore {
     display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 500;
     border-bottom: 1px solid var(--ink-3); text-decoration: none; padding-bottom: 1px;
@@ -328,7 +331,8 @@ function persistSaved() {
   } catch {}
 }
 const SAVED_FIELDS = ["title", "url", "article_url", "source", "time_published", "summary",
-                      "banner_image", "category", "significance", "coverage_count", "explainer"];
+                      "banner_image", "category", "significance", "coverage_count", "explainer",
+                      "market_impact"];
 function copyOf(a) {
   return Object.fromEntries(SAVED_FIELDS.filter(k => k in a).map(k => [k, a[k]]));
 }
@@ -825,6 +829,13 @@ function renderReader() {
   const body = el("div", "body");
   const explained = (article.explainer || "").split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
   for (const paragraph of explained.length ? explained : rest) body.append(el("p", null, paragraph));
+  if (article.market_impact) {
+    const impact = el("section", "impact");
+    impact.append(el("h3", null, "What it could mean for US markets"));
+    for (const paragraph of article.market_impact.split(/\n{2,}/).map(p => p.trim()).filter(Boolean))
+      impact.append(el("p", null, paragraph));
+    body.append(impact);
+  }
   if (link) {
     const more = el("a", "readmore", `Read the full article at ${article.source} →`);
     more.href = link; more.target = "_blank"; more.rel = "noopener noreferrer";
