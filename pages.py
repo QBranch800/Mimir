@@ -1,3 +1,4 @@
+import datetime
 import json
 import re
 import time
@@ -84,6 +85,36 @@ def fetch(method, url, **options):
     return requests.request(method, url, headers=HEADERS, timeout=15, **options)
 
 
+URL_DAY = re.compile(r"/(20\d\d)[/-](\d\d?|[a-z]{3})[/-](\d\d?)(?=[/-]|$)|-(20\d\d)-(\d\d)-(\d\d)(?=/|$)")
+SHORT_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
+def day_in_url(url):
+    match = URL_DAY.search(urlparse(url).path.lower())
+    if not match:
+        return None
+    year, month, day = [part for part in match.groups() if part]
+    try:
+        month = SHORT_MONTHS.index(month) + 1 if month.isalpha() else int(month)
+        return datetime.date(int(year), month, int(day))
+    except ValueError:
+        return None
+
+
+def is_clip(url):
+    return bool(re.search(r"/(?:videos?|podcasts?|audio)(?:/|$)", urlparse(url or "").path.lower()))
+
+
+def first_published(url, stated=None):
+    day = day_in_url(url)
+    if day:
+        return day
+    try:
+        return datetime.date.fromisoformat((stated or "")[:10])
+    except ValueError:
+        return None
+
+
 def read_page(url):
     try:
         response = fetch("GET", url)
@@ -101,6 +132,7 @@ def read_page(url):
         "summary": summary,
         "banner_image": meta.image or "",
         "source": meta.sitename or "",
+        "date": meta.date or "",
     }
 
 

@@ -25,6 +25,7 @@ OUTLETS = {
 }
 SITES = [site for sites in OUTLETS.values() for site in sites]
 
+REPOST_SITES = {"finance.yahoo.com", "forbes.com"}
 PRESS_RELEASE_SITES = ["markets.ft.com", "markets-origin.ft.com"]
 
 
