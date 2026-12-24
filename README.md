@@ -2,7 +2,7 @@
 
 # Mimir
 
-A daily briefing app that surfaces genuinely market-moving news across eight fixed categories chosen for a portfolio of US assets: monetary policy, US fiscal policy, US macroeconomic data, geopolitics, tech and AI, commodities, earnings, bonds and currencies. It filters out the routine single-stock noise that fills most financial feeds.
+A daily briefing app that surfaces genuinely market-moving news across five fixed categories: monetary policy, US fiscal policy, US macroeconomic data, geopolitics, and tech and AI. Stories are picked for how much they could move a portfolio of US assets. It filters out the routine single-stock noise that fills most financial feeds.
 
 ## Status
 
@@ -25,8 +25,7 @@ which categories appear and in what order, and a way to clear saved stories.
 
 Opening a story shows its summary, its image, and the explanation written for it. A story
 whose source gives no image shows a picture for its category instead, from
-`assets/categories/`, both in the list and when it is opened. Commodities, earnings, and bonds
-and currencies have no picture there yet, so their stories show an empty frame instead. Saved stories keep their own copy on the device, so they stay in
+`assets/categories/`, both in the list and when it is opened. Saved stories keep their own copy on the device, so they stay in
 Saved after they have dropped out of the day's briefing.
 
 The best way to open it is to run the local server:
@@ -137,10 +136,9 @@ company press releases the Financial Times hosts on markets.ft.com are left out.
 
 The individual steps can still be run on their own:
 
-1. `fetch_google.py` fetches headlines for all eight categories from Google News into
+1. `fetch_google.py` fetches headlines for all five categories from Google News into
    `google_results.json`, by searching those outlets for the words that define each category
-   ("Federal Reserve", "government shutdown", "jobless claims", "Iran", "OpenAI", "crude oil",
-   "quarterly earnings", "Treasury yield" and so on)
+   ("Federal Reserve", "government shutdown", "jobless claims", "Iran", "OpenAI" and so on)
    over the last day. Google ignores the end of a query longer
    than about 200 characters, so each search names only as many outlets as fit, and each set
    of words is searched several times to cover them all. That makes this the slowest step, at
@@ -158,13 +156,18 @@ The individual steps can still be run on their own:
 3. `filter_news.py` merges both into `filtered.json`, strictly, since every story it
    passes on costs part of a Gemini request. It drops anything more than 24 hours old,
    anything not from one of those outlets, any headline about a month two to five months
-   back, noisy titles, recurring market roundups and live blogs, and any story that is not plainly about a category its source
+   back, noisy titles, stock tips, price-quote pages, recurring market roundups, live blogs,
+   podcasts, videos and opinion pieces, and any story that is not plainly about a category its source
    was chosen for, judged by that category's own words. It merges near-duplicate titles,
    keeping a note of each other outlet's version of the story, then keeps at most ten stories
    per category, the ones carried by the most outlets, so a whole day
-   normally fits in one Gemini request. A macro data release gets one of those ten however many
+   normally fits in one Gemini request. A headline about something that moves markets, such as
+   tariffs, export curbs, sanctions, oil supply, inflation or interest rates, counts as if four
+   more outlets had carried it, and an exclusive of that kind as if eight had. Yahoo Finance and
+   Forbes, which mostly repost or comment, only fill places the other outlets leave empty. A macro data release gets one of those ten however many
    outlets report it.
-4. `score_news.py` asks Gemini to rate each article from 1 to 10 against the eight categories.
+4. `score_news.py` asks Gemini to rate each article from 1 to 10 against the five categories,
+   by how much the news could move US stocks, Treasuries and the dollar.
    First it finds the real address of each new Google News story and reads its summary and
    image from the outlet's own page, three at a time. When Google or an outlet answers that it
    is busy, Mimir waits and tries again, twice at most. Paywalled sites often refuse outright;
@@ -174,8 +177,7 @@ The individual steps can still be run on their own:
    tags each article with the category it belongs to, then checks its own work before writing
    `scored.json`:
    - a story filed under a category whose source it did not come from, or under monetary
-     policy, fiscal policy, macro data, commodities, earnings or bonds and currencies without
-     ever using that category's own vocabulary,
+     policy, fiscal policy or macro data without ever using that category's own vocabulary,
      is set aside as a misfile
    - the few stories the briefing will actually show are checked again in one small request,
      which can confirm them, move them to a better category, or set them aside, and which
