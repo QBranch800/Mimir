@@ -7,9 +7,6 @@ SOURCES = {
     "us_macro_data": {"google"},
     "geopolitics": {"google", "gdelt"},
     "tech_and_ai": {"google"},
-    "commodities": {"google"},
-    "earnings": {"google"},
-    "bonds_and_currencies": {"google"},
 }
 
 CORE = {
@@ -68,42 +65,11 @@ CORE = {
         r"\bmicron\b", r"\bmicrosoft\b", r"\balphabet\b", r"\bgoogle\b",
         r"amazon web services", r"\baws\b", r"\boracle\b", r"\bcoreweave\b",
     ],
-    "commodities": [
-        r"\bcrude oil\b", r"\bbrent\b", r"\bwti\b", r"oil prices?",
-        r"\bnatural gas\b", r"\blng\b",
-        r"\bgold\b", r"\bsilver\b", r"\bcopper\b", r"\biron ore\b", r"\blithium\b",
-        r"precious metals?",
-        r"\bwheat\b", r"\bcorn\b", r"\bsoy(?:beans?)?\b", r"\bcoffee\b", r"\bcocoa\b",
-        r"\bcommodit(?:y|ies)\b", r"\bopec\b",
-        r"oil (?:output|supply|demand|production|market|inventor(?:y|ies))",
-        r"energy (?:prices?|market|crisis|supply)",
-    ],
-    "earnings": [
-        r"\bearnings\b", r"quarterly (?:results?|report|profit|revenue)",
-        r"\brevenue\b", r"\bprofit\b", r"\bnet income\b",
-        r"\bguidance\b", r"\beps\b", r"earnings per share",
-        r"\bmergers?\b", r"\bacquisitions?\b", r"\bm&a\b", r"\btakeover\b",
-        r"\bbuyout\b", r"\bipo\b", r"initial public offering",
-        r"\bspin-?off\b", r"(?:stock|share) (?:split|buyback|repurchase)",
-    ],
-    "bonds_and_currencies": [
-        r"treasury yields?", r"bond yields?", r"yield curve",
-        r"\b(?:10|2|5|20|30)-year\b", r"\byields?\b",
-        r"bond (?:auction|market|rally|rout|selloff|sell-off)",
-        r"credit spreads?", r"fixed income", r"sovereign (?:debt|bonds?)",
-        r"dollar (?:index|strength|weakness)",
-        r"\bdxy\b", r"\bforex\b", r"foreign exchange",
-        r"\beuro\b", r"\byen\b", r"\byuan\b", r"\bsterling\b", r"\brenminbi\b",
-        r"exchange rates?", r"\bcurrency\b",
-        r"junk bonds?", r"high[- ]yield",
-        r"corporate bonds?", r"municipal bonds?",
-    ],
 }
 
 _CORE_RE = {cat: re.compile("|".join(terms), re.I) for cat, terms in CORE.items()}
 
-GUARDED = {"monetary_policy", "us_fiscal_policy", "us_macro_data", "commodities",
-           "earnings", "bonds_and_currencies"}
+GUARDED = {"monetary_policy", "us_fiscal_policy", "us_macro_data"}
 
 US_ONLY = {"us_fiscal_policy", "us_macro_data"}
 _US_CASED = re.compile(r"\bU\.?S\.?A?\b")

@@ -289,14 +289,11 @@
 <script>
 
 const ALL_CATEGORIES = [
-  { key: "monetary_policy",       label: "Monetary policy" },
-  { key: "us_fiscal_policy",      label: "US fiscal policy" },
-  { key: "us_macro_data",         label: "US Macroeconomics Data" },
-  { key: "geopolitics",           label: "Geopolitics" },
-  { key: "tech_and_ai",           label: "Tech and AI" },
-  { key: "commodities",           label: "Commodities" },
-  { key: "earnings",              label: "Earnings" },
-  { key: "bonds_and_currencies",  label: "Bonds & currencies" },
+  { key: "monetary_policy",  label: "Monetary policy" },
+  { key: "us_fiscal_policy", label: "US fiscal policy" },
+  { key: "us_macro_data",    label: "US Macroeconomics Data" },
+  { key: "geopolitics",      label: "Geopolitics" },
+  { key: "tech_and_ai",      label: "Tech and AI" },
 ];
 const CATEGORY_LABEL = Object.fromEntries(ALL_CATEGORIES.map(c => [c.key, c.label]));
 
@@ -361,7 +358,6 @@ function loadSettings() {
 
   const known = new Set(ALL_CATEGORIES.map(c => c.key));
   s.categories = Array.isArray(s.categories) ? s.categories.filter(k => known.has(k)) : [...DEFAULTS.categories];
-  for (const c of ALL_CATEGORIES) if (!s.categories.includes(c.key)) s.categories.push(c.key);
   s.minScore = Number.isFinite(+s.minScore) ? Math.min(10, Math.max(1, +s.minScore)) : DEFAULTS.minScore;
   if (!["light", "dark"].includes(s.theme)) s.theme = DEFAULTS.theme;
   return s;

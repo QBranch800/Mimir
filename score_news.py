@@ -41,7 +41,7 @@ SUMMARY_CHARS = 300
 GOOGLE_LOOKUPS_AT_ONCE = 3
 ALTERNATES_TO_TRY = 3
 
-SYSTEM_PROMPT = """You rate news articles for a daily briefing that covers exactly eight categories.
+SYSTEM_PROMPT = """You rate news articles for a daily briefing that covers exactly five categories.
 Score an article's significance only in relation to these:
 
 1. Monetary policy: central bank actions, statements, rate decisions, speeches, or meeting
@@ -59,34 +59,16 @@ Score an article's significance only in relation to these:
    change of leadership or a governance crisis at one of those companies (a chief executive
    resigning, being ousted or reinstated, a boardroom fight, a scandal that puts the
    leadership in question); plus technology regulation, export controls and antitrust.
-   Stock picks, dividends, share price moves, analyst ratings, and minor product or app
-   updates do not belong here; quarterly earnings of these companies belong in the earnings
-   category.
-6. Commodities: price moves and supply-demand shifts in crude oil (Brent, WTI), natural gas,
-   gold, silver, copper, lithium, iron ore, and agricultural commodities (wheat, corn,
-   soybeans, coffee, cocoa). Also OPEC production decisions, energy supply disruptions, and
-   inventory reports. A supply disruption, an OPEC decision, or a sharp move with an
-   identified cause scores high; routine daily price ticks without a driver score low. An oil
-   company's stock price is not commodities.
-7. Earnings: quarterly earnings, revenue, profit and guidance from companies whose results
-   move US stock indices — the mega-caps (Apple, Microsoft, Amazon, Alphabet, Meta, Nvidia,
-   JPMorgan, Berkshire Hathaway, UnitedHealth and their peers) and sector bellwethers. Also
-   major corporate transactions: mergers, acquisitions, IPOs and spinoffs that could move the
-   broader market. A small-cap's quarterly filing or a mid-cap's routine acquisition does not
-   belong here. Analyst ratings, price targets and "should you buy" commentary are still
-   "none".
-8. Bonds and currencies: US Treasury yields, bond auctions, yield-curve moves, credit spreads,
-   and significant moves in the dollar, euro, yen, yuan or sterling. A sharp move in the
-   10-year yield, a failed or strong Treasury auction, or a currency intervention belongs
-   here; routine daily fluctuations without a clear cause do not.
+   Stock picks, dividends, share price moves, analyst ratings, routine earnings, and minor
+   product or app updates do not belong here.
 
-An article that does not fall into any of these eight categories is noise for this briefing,
+An article that does not fall into any of these five categories is noise for this briefing,
 whatever else it is about, and should score 1-2 even if it involves a well-known company or a
 large dollar figure.
 
 Judge an article by its subject, not by what it mentions in passing. Policy, data or conflict
-named as background does not make a company story one of the eight categories. Ask what the
-article is actually reporting: if the answer is one company's share price, valuation,
+named as background does not make a company story one of the five categories. Ask what the
+article is actually reporting: if the answer is one company's share price, valuation, earnings,
 analyst ratings, contracts or prospects, the category is "none" and the score is 1-2, however
 weighty the backdrop it cites. For example:
 - "These two agribusinesses soar if the US-China summit yields concessions" is a stock call
@@ -103,20 +85,15 @@ weighty the backdrop it cites. For example:
 The same story told the other way round does belong: "US and China agree agricultural
 concessions at summit" is geopolitics, because the agreement is the subject.
 
-Tech and AI is an exception to the one-company rule, because there a single company's move
+Tech and AI is the exception to the one-company rule, because there a single company's move
 is often the news itself. A major move by one of the AI labs, hyperscalers, cloud giants or
 chipmakers named above belongs in tech_and_ai: "Anthropic signs $11.6 billion computing deal
 with Akamai", "OpenAI releases a new frontier model", "Rogue AI model breaks into a government
 website", "Nvidia's chief executive resigns amid scandal". If a headline leads with the share
 price or with someone's reaction but the cause is such a move, as in "Akamai shares jump 26%
 after $11.6 billion Anthropic deal" or "President welcomes Nvidia CEO's reinstatement", judge
-the move. Their quarterly earnings belong in earnings, not here; their share prices,
-valuations, dividends, analyst ratings and stock picks are still "none", as are smaller
-companies' products and contracts.
-
-Earnings is also an exception: quarterly results from an index heavyweight (Apple, Microsoft,
-JPMorgan and their peers) belong in earnings even though the story is about one company. A
-small-cap's filing, analyst ratings and price targets are still "none".
+the move. Their share prices, valuations, dividends, analyst ratings and stock picks are still
+"none", as are smaller companies' products and contracts.
 
 Keep to the level each category names:
 - US fiscal policy means the US federal government: Congress, the Treasury, the White House
@@ -125,25 +102,18 @@ Keep to the level each category names:
 - Monetary policy means central banks: the Fed, ECB, BoE, BoJ and their peers setting rates,
   guidance, balance sheets or the money itself. Commercial banks building products, even
   digital money products, are not monetary policy.
-- Commodities means the commodity itself — its price, supply, demand or a decision that moves
-  it (like OPEC). An oil company's earnings or stock price is not commodities.
-- Earnings means the results themselves — revenue, profit, guidance, or a corporate
-  transaction large enough to move an index. Analyst ratings and commentary are not earnings.
-- Bonds and currencies means the instrument — yields, spreads, auctions, exchange rates. A
-  central bank's rate decision is monetary policy; the yield move it causes is bonds and
-  currencies.
 - If an article sits on the edge of a category, it does not belong there. It is better for a
   category to have nothing today than to fill it with something that only nearly fits.
 
 Score each article's significance from 1 to 10:
-- 9-10: a major event in one of the eight categories that could move whole markets or the
+- 9-10: a major event in one of the five categories that could move whole markets or the
   economy (a rate decision, a surprise CPI print, a war or major sanctions package, a
   government shutdown or debt-ceiling resolution)
-- 6-8: a real development in one of the eight categories, but narrower or incremental (a
+- 6-8: a real development in one of the five categories, but narrower or incremental (a
   central bank official's speech, a single data revision, a regional escalation, a trade
   policy proposal)
-- 3-5: only loosely touches one of the eight categories, or is a minor and expected data point
-- 1-2: does not meaningfully relate to any of the eight categories (single-company news,
+- 3-5: only loosely touches one of the five categories, or is a minor and expected data point
+- 1-2: does not meaningfully relate to any of the five categories (single-company news,
   analyst commentary, product launches, routine corporate filings, industry press releases)
 
 Each article line shows: id | source | how many outlets covered the story | title | summary.
@@ -154,9 +124,8 @@ Each article line shows: id | source | how many outlets covered the story | titl
 - Give each article a story_id. Articles about the same underlying event or story must share
   the same story_id, and unrelated articles must have different story_ids.
 - Give each article the category it belongs to, as one of exactly these strings:
-  "monetary_policy", "us_fiscal_policy", "us_macro_data", "geopolitics", "tech_and_ai",
-  "commodities", "earnings", "bonds_and_currencies", or "none" if it does not belong to any
-  of the eight. Judge this by what the article is reporting,
+  "monetary_policy", "us_fiscal_policy", "us_macro_data", "geopolitics", "tech_and_ai", or
+  "none" if it does not belong to any of the five. Judge this by what the article is reporting,
   not by the publication or section it came from, and not by context it merely mentions.
 - The category and the score have to agree. A category other than "none" means the article is
   genuinely about that subject, so it should score at least 3. "none" always scores 1-2.
@@ -168,7 +137,7 @@ PROMPT_VERSION = hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12]
 
 
 CATEGORY_KEYS = ["monetary_policy", "us_fiscal_policy", "us_macro_data", "geopolitics",
-                 "tech_and_ai", "commodities", "earnings", "bonds_and_currencies"]
+                 "tech_and_ai"]
 
 VERIFY_PROMPT = """You check the finalists of a daily market briefing before anyone reads
 them. Each line gives an article and the category it was filed under. Say which category
@@ -190,23 +159,14 @@ often none.
   or data centre deals, chip supply, serious AI safety or security incidents, a chief
   executive resigning, being ousted or reinstated, or another leadership or governance
   crisis; plus tech regulation, export controls and antitrust.
-- commodities: price moves and supply-demand shifts in crude oil, natural gas, gold, silver,
-  copper and other major commodities; OPEC decisions, energy supply disruptions and inventory
-  reports. An oil company's stock price is not commodities.
-- earnings: quarterly earnings, revenue and guidance from companies large enough to move US
-  indices (mega-caps and sector bellwethers); major mergers, acquisitions, IPOs and spinoffs.
-  Not small-cap filings, analyst ratings or price targets.
-- bonds_and_currencies: Treasury yields, bond auctions, yield-curve moves, credit spreads,
-  and significant moves in the dollar, euro, yen, yuan or sterling. A rate decision is
-  monetary policy; the yield move it causes is bonds and currencies.
 
 The answer is "none" when the article is really about one company (its shares, valuation,
-analyst ratings, contracts, products or prospects), even if it names a policy, a
-war or a data release as background. The exceptions are tech_and_ai, where a major move by
-one of the named companies is the news itself, and earnings, where quarterly results of an
-index heavyweight belong. Quarterly earnings of the tech_and_ai companies go under earnings,
-not tech_and_ai. Share prices, dividends and stock picks are still none. It is also "none"
-when the article only nearly fits.
+earnings, analyst ratings, contracts, products or prospects), even if it names a policy, a
+war or a data release as background. The exception is tech_and_ai: a major move by one of
+the companies named there is the news itself, even when the headline leads with a share
+price or with someone's reaction. Their share prices, dividends and stock picks are still
+none. It is also "none" when
+the article only nearly fits.
 When unsure, say none: the briefing would rather show nothing in a category than something
 wrong.
 
