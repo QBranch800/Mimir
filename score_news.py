@@ -108,6 +108,19 @@ Keep to the level each category names:
 - If an article sits on the edge of a category, it does not belong there. It is better for a
   category to have nothing today than to fill it with something that only nearly fits.
 
+Significance means how much the news itself could move a portfolio of US assets: US stocks,
+Treasuries and the dollar. Two things follow from that:
+- Put the event ahead of the market's reaction to it. "House votes to tighten chip export
+  restrictions" or "Core inflation hits a three-year high" is the news; "Stocks advance despite
+  chip uncertainty" or "Gold slips after inflation data" only reports prices, and scores no
+  higher than 4.
+- A story with no clear route to US markets scores no higher than 5, however widely it is
+  covered. A foreign cabinet change, a protest or a cultural boycott usually has none; a
+  threat to oil supply, shipping, chips or trade with the US has a direct one.
+- The Fed comes first among central banks. News about the ECB, the Bank of Japan, the Bank of
+  England or the Bank of Canada scores no higher than 6 unless it is a surprise big enough to
+  move US yields or the dollar.
+
 Score each article's significance from 1 to 10:
 - 9-10: a major event in one of the five categories that could move whole markets or the
   economy (a rate decision, a surprise CPI print, a war or major sanctions package, a
