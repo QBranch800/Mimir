@@ -73,7 +73,7 @@ allowance resets, since opening the app again before then would only fail the sa
 Ready-made builds for macOS and Windows are on the
 [releases page](https://github.com/QBranch800/Mimir/releases). Download the zip for your
 system, unzip it and open the app. A release can go out with only one of the two when the
-other could not be built at the time; v0.1.17 has only the Windows build so far.
+other could not be built at the time.
 
 To build just for yourself on the machine you are sitting at, follow [Setup](#setup) and then
 run `python3 build_desktop.py`.
