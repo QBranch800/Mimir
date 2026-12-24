@@ -4,6 +4,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import httpx
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -27,7 +28,9 @@ _from_file = os.path.exists(_env_file) and any(
 print(f"Using Gemini key from "
       f"{_env_file if _from_file else 'the environment, not from a file'} "
       f"(ends ...{_key[-4:]})")
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+GEMINI_TIMEOUT = 60
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"),
+                      http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT * 1000))
 
 MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 BATCH_SIZE = 50
@@ -286,10 +289,16 @@ def _try_model(model, contents, system, schema):
                 exhausted.add(model)
                 print(f"{model} is out of requests for today, trying the next model.")
                 return "next"
-            code = getattr(e, "code", None)
-            if code in (503, 404):
+            if isinstance(e, httpx.TimeoutException):
                 overloaded.add(model)
-                reason = "is overloaded (503)" if code == 503 else "is not available (404)"
+                print(f"{model} did not answer within {GEMINI_TIMEOUT}s, using the next model "
+                      f"for the rest of this run.")
+                return "next"
+            code = getattr(e, "code", None)
+            if code in (503, 504, 404):
+                overloaded.add(model)
+                reason = {503: "is overloaded (503)", 504: "took too long (504)"}.get(
+                    code, "is not available (404)")
                 print(f"{model} {reason}, using the next model for the rest of this run.")
                 return "next"
             if code not in RETRY_CODES or attempt == MAX_ATTEMPTS - 1:
