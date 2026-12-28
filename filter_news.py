@@ -43,6 +43,9 @@ NOT_REPORTING_TITLE = re.compile(
     r"\bpodcasts?\b|\bnewsletter\b|\bopinion\s*[:|]|\|\s*opinion\b|\breview: |\bmarket talk\b|"
     r"\btech disruptors\b|\btraders react\b", re.I)
 
+NOT_ENGLISH_TITLE = re.compile(
+    r"\b(?:[Ww]etin|[Pp]ipo|[Pp]esin|[Kk]ontri|wey|dey)\b|[\u0370-\u1dff\u2e80-\ud7ff]{3}")
+
 ROUNDUP_TITLE_PATTERNS = [
     re.compile(r"\bdaily open\b", re.I),
     re.compile(r"\bmarkets? brief\b", re.I),
@@ -181,6 +184,11 @@ def from_listed_outlet(article):
     return any(outlets.site_of(article.get(key)) for key in ("source_url", "url"))
 
 
+def not_english(article):
+    return (any(outlets.in_other_language(article.get(key)) for key in ("source_url", "url"))
+            or bool(NOT_ENGLISH_TITLE.search(article["title"])))
+
+
 def category_for(article):
     options = categories.categories_of(article["feed"])
     options.sort(key=lambda c: c != article["topic"])
@@ -225,7 +233,7 @@ now = datetime.datetime.now(datetime.timezone.utc)
 kept = []
 kept_keys = []
 dropped = {"too old": 0, "about an earlier month": 0, "not from a listed outlet": 0,
-           "stock filler title": 0, "market roundup": 0, "live blog": 0,
+           "not in standard English": 0, "stock filler title": 0, "market roundup": 0, "live blog": 0,
            "not a news report": 0,
            "not plainly about its category": 0}
 for article in unique.values():
@@ -241,6 +249,9 @@ for article in unique.values():
         continue
     if not from_listed_outlet(article):
         dropped["not from a listed outlet"] += 1
+        continue
+    if not_english(article):
+        dropped["not in standard English"] += 1
         continue
     if any(p.search(article["title"]) for p in BLOCKED_TITLE_PATTERNS):
         dropped["stock filler title"] += 1
@@ -379,7 +390,7 @@ print(f"{len(picked)} articles go to Gemini")
 market_moves = sorted((a for a in unique.values()
                        if (YIELD_MOVE.search(a["title"]) or US_MARKET_MOVE.search(a["title"])
                            and MARKET_RECAP.search(a["title"]))
-                       and from_listed_outlet(a) and not is_repost(a)
+                       and from_listed_outlet(a) and not is_repost(a) and not not_english(a)
                        and (age_hours(a, now) or 0) <= MAX_AGE_HOURS + 12),
                       key=lambda a: a["time_published"], reverse=True)[:MARKET_MOVES_KEPT]
 with open(paths.data("market_moves.json"), "w") as f:
