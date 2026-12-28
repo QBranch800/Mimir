@@ -7,6 +7,8 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 import requests
 import trafilatura
 
+import outlets
+
 HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
                          "(KHTML, like Gecko) Chrome/126 Safari/537.36"}
 GOOGLE_NEWS = "https://news.google.com/"
@@ -105,6 +107,18 @@ def is_clip(url):
     return bool(re.search(r"/(?:videos?|podcasts?|audio)(?:/|$)", urlparse(url or "").path.lower()))
 
 
+PAGE_LANGUAGE = re.compile(rb"<html[^>]*?\slang\s*=\s*[\"']?([A-Za-z]+)", re.I)
+
+
+def page_language(content):
+    match = PAGE_LANGUAGE.search(content)
+    return match.group(1).decode().lower() if match else ""
+
+
+def not_english(url, page):
+    return outlets.in_other_language(url) or (page or {}).get("language", "") not in ("", "en")
+
+
 def first_published(url, stated=None):
     day = day_in_url(url)
     if day:
@@ -133,6 +147,7 @@ def read_page(url):
         "banner_image": meta.image or "",
         "source": meta.sitename or "",
         "date": meta.date or "",
+        "language": page_language(response.content),
     }
 
 

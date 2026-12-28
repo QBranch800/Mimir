@@ -463,9 +463,11 @@ def report_from(version):
     link = version["url"]
     if pages.is_google_news(link):
         link = pages.resolve_google_news(link)
-    if not link or pages.is_clip(link):
+    if not link or pages.is_clip(link) or outlets.in_other_language(link):
         return None
     page = pages.read_page(link)
+    if pages.not_english(link, page):
+        return None
     report = {**version, "article_url": link, "summary": (page or {}).get("summary", ""),
               "banner_image": (page or {}).get("banner_image", "")}
     correct_date(report, page)
@@ -511,7 +513,7 @@ def read_google_story(article):
     if is_stale(article):
         article["google_misdated"] = True
         find_replacement(article)
-    elif pages.is_clip(real):
+    elif pages.is_clip(real) or pages.not_english(real, page):
         find_replacement(article)
 
 
@@ -526,8 +528,8 @@ if google:
     renewed = sum(1 for a in google if a.get("earlier_title"))
     stale = sum(1 for a in google if a.get("stale"))
     if renewed or stale:
-        print(f"  {renewed + stale} were old or only a video or audio clip: {renewed} replaced with a "
-              f"current report, {stale} dropped")
+        print(f"  {renewed + stale} were old, not in English or only a video or audio clip: "
+              f"{renewed} replaced with a current report, {stale} dropped")
     todo = [a for a in todo if not a.get("stale")]
 
 
@@ -803,7 +805,7 @@ def readable_version(article):
         if pages.is_google_news(link):
             link = pages.resolve_google_news(link)
         page = pages.read_page(link) if link else None
-        if page and page["summary"]:
+        if page and page["summary"] and not pages.not_english(link, page):
             dated = {**version, "article_url": link, "time_published": article["time_published"]}
             correct_date(dated, page)
             if is_stale(dated):

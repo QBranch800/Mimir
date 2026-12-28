@@ -52,7 +52,7 @@ def is_live_blog(url):
 
 def describe(url):
     page = pages.read_page(url)
-    if not page or not page["title"]:
+    if not page or not page["title"] or pages.not_english(url, page):
         return None
     return {
         "title": page["title"],
@@ -90,7 +90,8 @@ for text in files:
             continue
         events += 1
         url = row[SOURCE_URL]
-        if not is_geopolitical(row) or not outlets.site_of(url) or is_live_blog(url):
+        if not is_geopolitical(row) or not outlets.site_of(url) or is_live_blog(url) \
+                or outlets.in_other_language(url):
             continue
         count = row[NUM_ARTICLES]
         weight[url] = weight.get(url, 0) + (int(count) if count.isdigit() else 0)
